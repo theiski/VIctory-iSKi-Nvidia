@@ -32,6 +32,24 @@ generated this fork's `agility.rs` and `build.rs`; it must list both symbols.
 
 Windows 11 needs none of this.
 
+### Play: the small launcher
+
+`Play.cmd` (or `scripts\play.ps1`) updates the fork, puts `D3D12Core.dll`
+1.620.2 in place from Microsoft's NuGet package (SHA-256 pinned, signature
+checked) *before* building, builds the `diag` profile, checks that
+`victory.exe` carries the Agility SDK exports, then runs your copy of the game
+and keeps the log.
+
+```powershell
+scripts\play.ps1 -Game D:\path\to\your\game   # first run; the folder is remembered
+scripts\play.ps1                              # next runs (-SeriesX, -NoUpdate)
+```
+
+It needs Git, Rust and the C++ build tools; it names the `winget` command for
+any that is missing. `play.ps1` copied on its own to any folder clones the fork
+to `%LOCALAPPDATA%\VIctory-iSKi-Nvidia\repo` first. Saves, shader cache and
+logs (`logs\play-<time>.log`) are kept under `%LOCALAPPDATA%\VIctory-iSKi-Nvidia`.
+
 ---
 
 *fxceless's README follows, unchanged.*
