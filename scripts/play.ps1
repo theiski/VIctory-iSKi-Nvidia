@@ -42,7 +42,20 @@ if (-not ((Test-Path $vswhere) -and (& $vswhere -products * -requires Microsoft.
 # 2. Source --------------------------------------------------------------
 $here = Split-Path $PSScriptRoot -Parent
 $Repo = if (Test-Path (Join-Path $here 'apps\victory\Cargo.toml')) { $here } else { Join-Path $Home_ 'repo' }
-if (-not (Test-Path (Join-Path $Repo '.git'))) {
+if ((Test-Path (Join-Path $Repo 'apps\victory\Cargo.toml')) -and -not (Test-Path (Join-Path $Repo '.git'))) {
+    # A "Download ZIP" copy: the sources without .git. Make it a checkout in
+    # place (tracked files set to GitHub's main; target\ and D3D12\ untouched)
+    # so Update works from here on.
+    Step "Linking this downloaded copy to GitHub ($Repo)"
+    git -C $Repo init --quiet
+    git -C $Repo remote add origin $RepoUrl
+    git -C $Repo fetch --quiet origin main
+    if ($LASTEXITCODE) { Stop-Play 'git fetch failed (no internet?)' }
+    git -C $Repo reset --quiet --hard origin/main
+    git -C $Repo branch --quiet -M main
+    git -C $Repo branch --quiet --set-upstream-to=origin/main main
+    if ($LASTEXITCODE) { Stop-Play 'could not link this folder to GitHub' }
+} elseif (-not (Test-Path (Join-Path $Repo '.git'))) {
     Step "Downloading the fork to $Repo"
     New-Item -ItemType Directory -Force (Split-Path $Repo) | Out-Null
     git clone --quiet $RepoUrl $Repo
