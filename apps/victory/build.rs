@@ -28,6 +28,17 @@ fn victory_agility_exports() {
     };
     let dir = profile.join("D3D12");
     let core = dir.join("D3D12Core.dll");
+    // Watched even while missing: launchers often drop the DLL in after the
+    // first build, and without this the exports would never be added. The
+    // folder, not the file: a copied DLL keeps its old date, which cargo
+    // would not see as a change; the folder's own date moves when it is
+    // created or a file is added to it. It is made empty when missing, since
+    // cargo treats a missing watched path as changed on every build.
+    // ponytail: a whole D3D12 folder moved in with its old date is not seen;
+    // delete target\<profile>\D3D12 and rebuild if that ever happens.
+    let _ = std::fs::create_dir_all(&dir);
+    println!("cargo:rerun-if-changed={}", dir.display());
+    println!("cargo:rerun-if-env-changed=VICTORY_D3D12_CORE");
     if !core.is_file() {
         if let Some(src) = victory_find_d3d12_core(profile) {
             println!("cargo:rerun-if-changed={}", src.display());
@@ -39,9 +50,6 @@ fn victory_agility_exports() {
             }
         }
     }
-    if dir.is_dir() {
-        println!("cargo:rerun-if-changed={}", dir.display());
-    }
     if !core.is_file() {
         println!(
             "cargo:warning=no D3D12\\D3D12Core.dll beside victory.exe: Windows 10 will refuse \
@@ -49,7 +57,6 @@ fn victory_agility_exports() {
         );
         return;
     }
-    println!("cargo:rerun-if-changed={}", core.display());
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKVersion,DATA");
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKPath,DATA");
