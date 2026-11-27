@@ -34,7 +34,15 @@ Windows 11 needs none of this.
 
 ### Play: the small launcher
 
-`Play.cmd` (or `scripts\play.ps1`) updates the fork, puts `D3D12Core.dll`
+Double-click `Play.cmd`: a small window (`scripts\launcher.ps1`, Windows
+Forms, nothing to install) with your game folder (Browse...), Series S or X,
+"Update from GitHub before Play", and the buttons **Play**, **Update**,
+**Build**, **Stop**, **Open logs** and **GitHub page**. The settings are kept in
+`%LOCALAPPDATA%\VIctory-iSKi-Nvidia\settings.json`; the output shows live in
+the window. On first use without this repository, **Update** downloads it.
+
+The buttons run `scripts\play.ps1`, which works without the window too. It
+updates the fork, puts `D3D12Core.dll`
 1.620.2 in place from Microsoft's NuGet package (SHA-256 pinned, signature
 checked) *before* building, builds the `diag` profile, checks that
 `victory.exe` carries the Agility SDK exports, then runs your copy of the game

@@ -4,6 +4,7 @@
 #   scripts\play.ps1                               next runs
 #   -SeriesX  Series X profile instead of Series S
 #   -NoUpdate skip `git pull`
+#   -Only update | build   do just that part (scripts\launcher.ps1 uses these)
 #
 # Copied on its own to any folder, it clones the fork to
 # %LOCALAPPDATA%\VIctory-iSKi-Nvidia\repo first. It never downloads game files:
@@ -12,7 +13,8 @@
 # Order matters on Windows 10: D3D12Core.dll is put in place BEFORE cargo
 # builds, so victory.exe gets the Agility SDK exports; the exports are then
 # checked, and the run stops if they are missing instead of crashing later.
-param([string]$Game, [switch]$SeriesX, [switch]$NoUpdate)
+param([string]$Game, [switch]$SeriesX, [switch]$NoUpdate,
+      [ValidateSet('all', 'update', 'build')][string]$Only = 'all')
 $ErrorActionPreference = 'Stop'
 
 $RepoUrl   = 'https://github.com/theiski/VIctory-iSKi-Nvidia.git'
@@ -45,11 +47,12 @@ if (-not (Test-Path (Join-Path $Repo '.git'))) {
     New-Item -ItemType Directory -Force (Split-Path $Repo) | Out-Null
     git clone --quiet $RepoUrl $Repo
     if ($LASTEXITCODE) { Stop-Play 'git clone failed' }
-} elseif (-not $NoUpdate) {
+} elseif (-not $NoUpdate -and $Only -ne 'build') {
     Step 'Updating the fork'
     git -C $Repo pull --ff-only --quiet
     if ($LASTEXITCODE) { Stop-Play "git pull failed (local changes in $Repo?). Run with -NoUpdate to play the current build." }
 }
+if ($Only -eq 'update') { Write-Host "ok: $(git -C $Repo log -1 --format='%h %cd %s' --date=short)"; exit 0 }
 
 # 3. D3D12 Agility SDK, before the build ------------------------------------
 $dll = Join-Path $Repo 'D3D12\D3D12Core.dll'
@@ -89,6 +92,7 @@ if ([BitConverter]::ToUInt32($b, $pe + 24 + 112) -eq 0 -or -not ($text.Contains(
 }
 if (-not (Test-Path (Join-Path $Repo 'target\diag\D3D12\D3D12Core.dll'))) { Stop-Play 'D3D12\D3D12Core.dll is missing beside victory.exe' }
 Write-Host 'ok: Agility SDK exports and D3D12Core.dll in place'
+if ($Only -eq 'build') { exit 0 }
 
 # 5. Play --------------------------------------------------------------------
 New-Item -ItemType Directory -Force $Home_ | Out-Null
@@ -106,4 +110,6 @@ $console = if ($SeriesX) { 'series-x' } else { 'series-s' }
 Step "Playing ($console). Log: $log"
 $ErrorActionPreference = 'Continue'
 & $exe run (Join-Path $Game $GameExe) --execute --console $console 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $log
-Write-Host "Exit code $LASTEXITCODE. Log: $log"
+$code = $LASTEXITCODE
+Write-Host "Exit code $code. Log: $log"
+exit $code
