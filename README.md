@@ -1,3 +1,41 @@
+# VIctory-iSKi-Nvidia
+
+An NVIDIA and Windows 10 alternative to
+[VIctory-Belobug-AMD](https://github.com/Belobug/VIctory-Belobug-AMD), which
+targets AMD cards. Work in progress: **this fork does not make NVIDIA fast yet.**
+
+It is built on [fxceless/victory-fork](https://github.com/fxceless/victory-fork),
+which was developed and measured on an NVIDIA RTX 4070 and carries the
+32-lane work NVIDIA needs (the console's 64-lane programs replayed in paired
+form, `VICTORY_WAVE_PAIRS*`; masked patch and mesh launch on by default). The
+GitHub "forked from" line names Belobug only because this repository was
+first forked from there.
+
+## What this fork changes
+
+| | |
+|---|---|
+| Windows 10 | `victory.exe` exports the D3D12 Agility SDK symbols (`D3D12SDKVersion` 620, `D3D12SDKPath` `.\D3D12\`), so Windows 10 loads a newer `D3D12Core.dll` instead of its in-box shader model 6.5 runtime. Without it every pipeline is refused (`root signature flags c01`) and the title crashes at Game Init. |
+| Everything else | Unchanged from fxceless's `main`, which this fork follows. |
+
+### Windows 10: the extra step
+
+Before `cargo build`, put `D3D12Core.dll` from the
+[Microsoft.Direct3D.D3D12](https://www.nuget.org/packages/Microsoft.Direct3D.D3D12)
+NuGet package, version **1.620.x** (`build\native\bin\x64\`), in `D3D12\` at the
+repository root. `apps/victory/build.rs` exports the symbols and copies the DLL
+to `target\<profile>\D3D12\` only when it finds it; without it the build still
+succeeds, with a cargo warning, and Windows 10 ignores the folder. Check a build
+with `tools\victory_agility_patch.py --verify-exe target\diag\victory.exe` from
+[victory-low-end-pc](https://github.com/WASDeKeys/victory-low-end-pc), which
+generated this fork's `agility.rs` and `build.rs`; it must list both symbols.
+
+Windows 11 needs none of this.
+
+---
+
+*fxceless's README follows, unchanged.*
+
 # VIctory fork (work in progress)
 
 A work-in-progress fork of [VIctory](https://github.com/Marvisak/VIctory), a
